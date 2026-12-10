@@ -53,6 +53,8 @@ def rodape_sidebar():
     st.sidebar.html(f"""<div style="margin-top:2rem; text-align:center; font-size:0.75rem; color:#9aa0a6;">
         {brasao}
         <div style="margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid rgba(250,250,250,0.15);">
+        <div>Secretaria Especial de Transformação Pública</div>
+        <div style="margin-bottom:0.5rem;">Central Estratégica de Tecnologia e Inovação</div>
         Desenvolvido por <a href="{CETI_URL}" target="_blank" rel="noopener"
         style="color:{COR_BASE}; font-weight:700; text-decoration:none;">CETI</a></div></div>""")
 

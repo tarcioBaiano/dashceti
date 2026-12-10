@@ -219,7 +219,12 @@ com_prazo = f.loc[f["Resolvido"], "Prazo SLA"].notna().sum()
 pct_sla = f["SLA no prazo"].sum() / com_prazo * 100 if com_prazo else None
 cz = f["CETIZAP (s)"].dropna()
 
-k = st.columns(6)
+# Faixa dos KPIs com o mesmo fundo dos gráficos (plotly_dark: rgb(17,17,17)), como o da pesquisa de satisfação
+st.html("""<style>
+.st-key-kpis_chamados{background:#111111; border:1px solid rgba(250,250,250,0.08);
+    border-radius:0.75rem; padding:1rem 1.25rem;}
+</style>""")
+k = st.container(key="kpis_chamados").columns(6)
 k[0].metric("Total de chamados", f"{total:,}".replace(",", "."))
 k[1].metric("Resolvidos", f"{resolvidos:,}".replace(",", "."), f"{resolvidos / total * 100:.1f}%",
             delta_color="off")
@@ -403,10 +408,14 @@ CRITERIOS = ("**Ranking proporcional:** a posição é dada pelos **pontos por c
              f"SLA fora do prazo **{PTS_SLA_FORA}** (resolvido após o prazo ou em aberto com prazo vencido). "
              "Chamados sem prazo de SLA definido não pontuam no critério de SLA.")
 
-st.subheader("🏆 Ranking de grupos técnicos")
-nivel = st.segmented_control("Nível de agrupamento", ["Grupo técnico", "Núcleo"], default="Grupo técnico",
-                             help="Núcleo junta os subgrupos (ex.: '10 - NÚCLEO SMED > 03 - …' vira "
-                                  "'10 - NÚCLEO SMED').") or "Grupo técnico"
+# Ranking de grupos só faz sentido com todos os grupos; com filtro de grupo técnico ele fica oculto
+mostrar_rank_grupos = not grupos
+nivel = "Grupo técnico"
+if mostrar_rank_grupos:
+    st.subheader("🏆 Ranking de grupos técnicos")
+    nivel = st.segmented_control("Nível de agrupamento", ["Grupo técnico", "Núcleo"], default="Grupo técnico",
+                                 help="Núcleo junta os subgrupos (ex.: '10 - NÚCLEO SMED > 03 - …' vira "
+                                      "'10 - NÚCLEO SMED').") or "Grupo técnico"
 
 atrib = f[["ID", "Grupos", "Resolvido", "SLA no prazo", "SLA fora do prazo", "Atrasado", "CETIZAP (s)"]].copy()
 if nivel == "Núcleo":
@@ -414,11 +423,12 @@ if nivel == "Núcleo":
 atrib["Qtd grupos"] = atrib["Grupos"].str.len()
 # Chamado com N grupos: cada grupo recebe 1/N do chamado (e dos pontos)
 atrib["Peso"] = 1 / atrib["Qtd grupos"]
-st.caption(CRITERIOS + " Chamado atribuído a N grupos rende 1/N dos pontos para cada um; "
-           "chamados sem grupo ficam fora.")
-mostrar_ranking(atrib, "Grupos", nivel, "Sem grupo", "rank_grupos", min_padrao=10)
+if mostrar_rank_grupos:
+    st.caption(CRITERIOS + " Chamado atribuído a N grupos rende 1/N dos pontos para cada um; "
+               "chamados sem grupo ficam fora.")
+    mostrar_ranking(atrib, "Grupos", nivel, "Sem grupo", "rank_grupos", min_padrao=10)
+    st.divider()
 
-st.divider()
 st.subheader("🏆 Ranking de técnicos")
 st.caption(CRITERIOS + " **Só pontuam chamados do tipo Incidente** (requisições ficam fora). "
            "Chamado atribuído a N técnicos rende 1/N dos pontos para cada um; "
@@ -491,7 +501,8 @@ with col_d:
 # --------------------------------------------------------------------------- análise do atribuído
 st.divider()
 st.subheader("Análise da coluna Atribuído - Grupo técnico")
-st.caption(f"Nível de agrupamento: **{nivel}** (escolhido no ranking de grupos técnicos).")
+if mostrar_rank_grupos:
+    st.caption(f"Nível de agrupamento: **{nivel}** (escolhido no ranking de grupos técnicos).")
 
 exp = atrib.explode("Grupos").rename(columns={"Grupos": nivel})
 
