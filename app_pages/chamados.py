@@ -255,7 +255,8 @@ else:
     with s1:
         pct = media / 5 * 100  # preenchimento parcial das estrelas
         st.html(f"""
-        <div style="font-family:sans-serif">
+        <div style="font-family:sans-serif; background:#111111; height:230px; box-sizing:border-box;
+                    padding:0 1rem; display:flex; flex-direction:column; justify-content:center; align-items:flex-start">
           <div style="font-size:3rem;font-weight:700;line-height:1">{f"{media:.2f}".replace(".", ",")}
             <span style="font-size:1.2rem;font-weight:400;opacity:.7">/ 5</span></div>
           <div style="position:relative;display:inline-block;font-size:2.4rem;line-height:1.2;letter-spacing:4px">
@@ -291,12 +292,18 @@ else:
             st.caption("Nenhum chamado com nota 3 ou menor.")
         else:
             st.dataframe(
-                baixas.assign(ID=baixas["ID"].map(LINK_CHAMADO.format))[["ID", "Título"]],
+                baixas.assign(ID=baixas["ID"].map(LINK_CHAMADO.format),
+                              Nota=baixas["Satisfação"].astype(int).map(lambda n: "★" * n))[["ID", "Título", "Nota"]],
                 hide_index=True, width="stretch", height=200,
                 column_config={
-                    "ID": st.column_config.LinkColumn(display_text=r"id=(\d+)$", width="small",
+                    # Larguras mínimas em px (somam menos que a coluna); o Streamlit distribui a sobra
+                    # entre as colunas, então a tabela ocupa a largura sem barra de rolagem horizontal.
+                    # Títulos longos ficam truncados (texto completo ao passar o mouse / abrir a célula).
+                    "ID": st.column_config.LinkColumn(display_text=r"id=(\d+)$", width=60,
                                                       help="Abrir o chamado no GLPI"),
-                    "Título": st.column_config.TextColumn(width="large"),
+                    "Título": st.column_config.TextColumn(width=160),
+                    "Nota": st.column_config.TextColumn("Avaliação", width=60, alignment="center",
+                                                          help="Nota da pesquisa de satisfação (1 a 5)"),
                 })
 
 st.divider()
