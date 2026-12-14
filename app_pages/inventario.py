@@ -133,7 +133,7 @@ if sel:
     f = f[f["Processador"].isin(sel)]
 
 # --------------------------------------------------------------------------- cabeçalho
-st.title("Inventário de ativos — Computadores")
+st.title(":blue[:material/computer:] Inventário de ativos — Computadores")
 st.caption(f"{fmt_int(len(f))} de {fmt_int(len(df))} computadores com os filtros selecionados")
 
 if f.empty:

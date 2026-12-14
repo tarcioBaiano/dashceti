@@ -202,7 +202,7 @@ if grupos:  # chamado entra se qualquer um dos grupos atribuídos estiver seleci
 f = df[mascara]
 
 # --------------------------------------------------------------------------- cabeçalho
-st.title("Indicadores de Desempenho — Chamados")
+st.title(":blue[:material/monitoring:] Indicadores de Desempenho — Chamados")
 st.caption(f"Período: {ini:%d/%m/%Y} a {fim:%d/%m/%Y} · "
            f"Grupos: {', '.join(grupos) if grupos else 'todos'} · {len(f):,} chamados".replace(",", "."))
 
