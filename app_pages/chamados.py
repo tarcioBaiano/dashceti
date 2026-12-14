@@ -251,7 +251,7 @@ if notas.empty:
     st.caption("Nenhuma avaliação (nota de 1 a 5) nos filtros selecionados.")
 else:
     media = notas.mean()
-    s1, s2 = st.columns([1, 2], vertical_alignment="center")
+    s1, s2, s3 = st.columns([1, 1.5, 1.5], vertical_alignment="center")
     with s1:
         pct = media / 5 * 100  # preenchimento parcial das estrelas
         st.html(f"""
@@ -278,9 +278,26 @@ else:
         fig.update_traces(textposition="outside", cliponaxis=False,
                           hovertemplate="%{customdata[0]} estrela(s): %{x} avaliações<extra></extra>")
         fig.update_yaxes(categoryorder="array", categoryarray=dist["Estrelas"][::-1].tolist(),
-                         title=None, tickfont=dict(size=18, color="#f4c542"))
-        fig.update_xaxes(title=None, showgrid=False)
+                         title=None, tickfont=dict(size=18, color="#f4c542"), automargin=True)
+        # Folga à direita da maior barra para o rótulo de % não ser cortado na coluna mais estreita
+        fig.update_xaxes(title=None, showgrid=False, range=[0, dist["Avaliações"].max() * 1.35 or 1])
         plot(fig, 230)
+    with s3:
+        # Chamados com nota ≤ 3: piores notas primeiro, depois os mais recentes; altura igual à do gráfico, com rolagem
+        baixas = (f.loc[f["Satisfação"].notna() & (f["Satisfação"] <= 3)]
+                  .sort_values(["Satisfação", "Abertura"], ascending=[True, False]))
+        st.caption(f"Chamados com nota ≤ 3 ({len(baixas)})")
+        if baixas.empty:
+            st.caption("Nenhum chamado com nota 3 ou menor.")
+        else:
+            st.dataframe(
+                baixas.assign(ID=baixas["ID"].map(LINK_CHAMADO.format))[["ID", "Título"]],
+                hide_index=True, width="stretch", height=200,
+                column_config={
+                    "ID": st.column_config.LinkColumn(display_text=r"id=(\d+)$", width="small",
+                                                      help="Abrir o chamado no GLPI"),
+                    "Título": st.column_config.TextColumn(width="large"),
+                })
 
 st.divider()
 
