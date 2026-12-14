@@ -223,6 +223,10 @@ cz = f["CETIZAP (s)"].dropna()
 st.html("""<style>
 .st-key-kpis_chamados{background:#111111; border:1px solid rgba(250,250,250,0.08);
     border-radius:0.75rem; padding:1rem 1.25rem;}
+/* Hairlines entre os indicadores, no meio do espaço entre colunas (gap padrão 1rem), sem ocupar toda a altura */
+.st-key-kpis_chamados [data-testid='stColumn']{position:relative;}
+.st-key-kpis_chamados [data-testid='stColumn'] + [data-testid='stColumn']::before{content:""; position:absolute;
+    left:calc(-0.5rem - 0.5px); top:20%; bottom:20%; width:1px; background:rgba(250,250,250,0.15);}
 </style>""")
 k = st.container(key="kpis_chamados").columns(6)
 k[0].metric("Total de chamados", f"{total:,}".replace(",", "."))
@@ -497,6 +501,46 @@ with col_d:
                  labels={"count": "Chamados", "Subcategoria": ""})
     fig.update_yaxes(categoryorder="total ascending")
     plot(fig)
+
+st.markdown("**Top 10 categorias de incidentes**")
+incidentes = f.loc[f["Tipo"] == "Incidente"]
+if incidentes.empty:
+    st.caption("Nenhum incidente nos filtros selecionados.")
+else:
+    top_inc = incidentes["Subcategoria"].value_counts().head(10).reset_index()
+    top_inc["%"] = top_inc["count"] / len(incidentes) * 100
+    fig = px.bar(top_inc, x="count", y="Subcategoria", orientation="h", color_discrete_sequence=[COR_ALERTA],
+                 text=top_inc["%"].map(lambda p: f"{p:.1f}%".replace(".", ",")),
+                 labels={"count": "Incidentes", "Subcategoria": ""})
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_yaxes(categoryorder="total ascending")
+    plot(fig, 400)
+    st.caption(f"{len(incidentes):,} incidentes no período; % sobre o total de incidentes.".replace(",", "."))
+
+    # ----------------------------------------------------------------------- incidentes ao longo do tempo
+    st.markdown("**Incidentes ao longo do período**")
+    granul = st.segmented_control("Agrupar por", ["Dia", "Semana", "Mês", "Ano"], default="Semana",
+                                  key="granul_incidentes") or "Semana"
+    regra = {"Dia": "D", "Semana": "W-MON", "Mês": "MS", "Ano": "YS"}[granul]
+    serie = (incidentes.set_index("Abertura").resample(regra, label="left", closed="left")
+             .agg(Abertos=("ID", "count")).reset_index())
+    janela, unidade = {"Dia": (7, "dias"), "Semana": (4, "semanas"), "Mês": (3, "meses"), "Ano": (2, "anos")}[granul]
+    serie["Média móvel"] = serie["Abertos"].rolling(janela, min_periods=1).mean()
+    fmt_x = {"Dia": "%d/%m/%Y", "Semana": "semana de %d/%m/%Y", "Mês": "%b/%Y", "Ano": "%Y"}[granul]
+
+    fig = go.Figure()
+    fig.add_bar(x=serie["Abertura"], y=serie["Abertos"], name="Incidentes abertos", marker_color=COR_ALERTA,
+                opacity=0.6, hovertemplate=f"%{{x|{fmt_x}}}<br>%{{y}} incidentes<extra></extra>")
+    fig.add_scatter(x=serie["Abertura"], y=serie["Média móvel"], name=f"Média móvel ({janela} {unidade})",
+                    mode="lines", line=dict(color="#f4a261", width=3),
+                    hovertemplate="média: %{y:.1f}<extra></extra>")
+    fig.update_layout(xaxis_title=None, yaxis_title="Incidentes", hovermode="x unified")
+    if granul == "Ano":  # um rótulo por ano no eixo, sem marcas intermediárias de meses
+        fig.update_xaxes(dtick="M12", tickformat="%Y")
+    plot(fig, 380)
+    st.caption("Incidentes contados pela data de abertura. "
+               f"{'Semanas começam na segunda-feira. ' if granul == 'Semana' else ''}"
+               "A primeira e a última barra podem estar incompletas se o período não cobrir o intervalo inteiro.")
 
 # --------------------------------------------------------------------------- análise do atribuído
 st.divider()
